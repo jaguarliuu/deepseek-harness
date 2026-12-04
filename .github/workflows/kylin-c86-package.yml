@@ -66,6 +66,7 @@ jobs:
           mkdir -p kylin-evidence
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git rev-parse HEAD > kylin-evidence/source-commit.txt
+          node -e "console.log(new URL(require('./apps/desktop/package.json').homepage).href)" > kylin-evidence/project-homepage.txt
           { cat /etc/os-release; uname -a; getconf GNU_LIBC_VERSION; node --version; pnpm --version; } > kylin-evidence/environment.txt
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
