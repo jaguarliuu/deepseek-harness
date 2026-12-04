@@ -1,0 +1,112 @@
+name: Package Desktop · Kylin · C86 x64 (test)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kylin-c86-package-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DSH_TELEMETRY_DISABLED: '1'
+  DSH_GATE_CONCURRENCY: '2'
+
+jobs:
+  package:
+    name: Kylin V10 SP1 · x86_64 · glibc 2.31
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container:
+      image: ubuntu:20.04
+      # Runtime smoke checks exercise process confinement inside this disposable build container.
+      options: --privileged
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install build and Electron dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl git build-essential python3 binutils musl-tools \
+            pkg-config libx11-dev libxtst-dev libxi-dev libxkbcommon-dev \
+            libevdev-dev libxfixes-dev libwayland-dev \
+            libgtk-3-0 libnss3 libxss1 libasound2 libgbm1 libdrm2 \
+            libnotify4 libsecret-1-0 libatspi2.0-0 libuuid1 bubblewrap \
+            dpkg fakeroot rpm xz-utils zip unzip
+          test "$(uname -m)" = x86_64
+          test "$(getconf GNU_LIBC_VERSION)" = 'glibc 2.31'
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v5.0.0
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Record source and build environment
+        run: |
+          mkdir -p kylin-evidence
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git rev-parse HEAD > kylin-evidence/source-commit.txt
+          { cat /etc/os-release; uname -a; getconf GNU_LIBC_VERSION; node --version; pnpm --version; } > kylin-evidence/environment.txt
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check compatibility scanner
+        run: python3 apps/desktop/scripts/test_verify_kylin_payload.py
+      - name: Build unsigned Linux x64 deb
+        run: |
+          set -o pipefail
+          pnpm --dir apps/desktop run package:linux:x64:unsigned 2>&1 | tee kylin-evidence/build.log
+      - name: Inspect final deb and record checksums
+        run: |
+          set -euo pipefail
+          output=apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts
+          mapfile -d '' packages < <(find "$output" -maxdepth 1 -type f -name '*.deb' -print0)
+          test "${#packages[@]}" -eq 1
+          dpkg-deb --info "${packages[0]}" > kylin-evidence/deb-info.txt
+          test "$(dpkg-deb --field "${packages[0]}" Architecture)" = amd64
+          unpacked=$(mktemp -d)
+          trap 'rm -rf "$unpacked"' EXIT
+          dpkg-deb --extract "${packages[0]}" "$unpacked"
+          # Include native files stored inside ASAR, not only the unpacked resources.
+          ASAR_ROOT="$unpacked" pnpm --dir apps/desktop exec node --input-type=module <<'JS'
+          import { globSync } from 'node:fs';
+          import { join } from 'node:path';
+          import { createRequire } from 'node:module';
+          const require = createRequire(import.meta.url);
+          const { extractAll } = createRequire(require.resolve('app-builder-lib/package.json'))('@electron/asar');
+          const root = process.env.ASAR_ROOT;
+          const archives = globSync('**/app.asar', { cwd: root });
+          if (archives.length !== 1) throw new Error('Expected exactly one application ASAR');
+          extractAll(join(root, archives[0]), join(root, 'asar-inspection'));
+          JS
+          python3 apps/desktop/scripts/verify_kylin_payload.py "$unpacked" \
+            > kylin-evidence/elf-glibc-report.json 2> kylin-evidence/elf-errors.log \
+            || { cat kylin-evidence/elf-errors.log >&2; exit 1; }
+          mkdir -p kylin-package
+          cp "${packages[0]}" kylin-package/
+          cd kylin-package
+          sha256sum -- *.deb > SHA256SUMS
+      - name: Upload verified test installer
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: kylin-v10-sp1-c86-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: kylin-package/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: kylin-c86-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            kylin-evidence/
+            apps/desktop/.desktop-build/packaging-runs/
+          if-no-files-found: warn
+          retention-days: 14

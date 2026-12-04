@@ -6,6 +6,21 @@ description: "Build Desktop installers locally or through Windows or macOS Actio
 
 English | [中文](README.zh.md)
 
+## Linux x64 test package
+
+The independent [Kylin C86 Actions workflow](../../../.github/workflows/kylin-c86-package.yml) must be present on the repository default branch to enable manual dispatch; it runs from the branch selected in **Actions → Package Desktop · Kylin · C86 x64 (test) → Run workflow**. That branch must contain the workflow and Linux packaging changes. It builds in an Ubuntu 20.04 x64 container on a GitHub-hosted runner and rejects extracted ELF files with a different architecture or glibc requirements above 2.31. A successful run uploads the unsigned `.deb` and `SHA256SUMS` as `kylin-v10-sp1-c86-x64-<run>-<attempt>`; a separate diagnostics artifact retains logs, source commit and ABI report for 14 days, including available logs on failure. The workflow does not publish releases or use release credentials. ELF checks do not certify CPU instructions, graphics, system libraries, kernel sandbox support or Kylin desktop integration; those require target-machine verification. The build container is privileged so confinement smoke checks can run on the disposable hosted runner.
+
+Linux x64 packaging produces an unsigned `.deb` for local evaluation, without a release feed or mandatory update policy. It requires a Linux x64 build host because preparation executes Electron, Node, Python and native-module smoke checks; cross-building from macOS is rejected. The target system for Kylin evaluation is Desktop V10 SP1 2403, x86_64, glibc 2.31; compatibility requires validation on that system.
+
+On a Linux x64 checkout with Node >=24.9 and pnpm installed, run from the repository root:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --dir apps/desktop run package:linux:x64:unsigned
+```
+
+The `.deb` is written under `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/`. The build needs access to configured npm and runtime download sources; installing the package also needs its system-library dependencies available locally or through an internal apt mirror. Install the exact generated file with `sudo apt install ./<filename>.deb`, then open 智维小 C from the application menu. Test Chinese input, terminal commands, file selection, Office previews and model access before distributing it. Linux 5.4 sandbox evaluation must verify a usable bubblewrap installation; packaging does not disable sandbox enforcement. CLI command installation from the application is supported only on macOS and Windows.
+
 ## Summary
 
 Build Desktop installers locally or through Windows or macOS Actions, choose deployment and signing mode, and retrieve artifacts and diagnostics. This guide keeps build operations separate from publishing and installed-application qualification. Platform signing details and shared-runner risks must be checked before using hardware credentials.

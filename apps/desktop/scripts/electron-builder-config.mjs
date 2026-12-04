@@ -60,6 +60,7 @@ export function createElectronBuilderConfig(
     throw new Error('desktop package: DSH_DESKTOP_UNSIGNED must be 0 or 1')
   }
   const unsigned = env.DSH_DESKTOP_UNSIGNED === '1'
+  if (resolvedPlatform === 'linux' && !unsigned) throw new Error('desktop package: Linux requires unsigned test mode')
   const skipNotarization = env.DSH_DESKTOP_MACOS_SKIP_NOTARIZATION === '1'
   if (env.DSH_DESKTOP_MACOS_SKIP_NOTARIZATION !== undefined && !['0', '1'].includes(env.DSH_DESKTOP_MACOS_SKIP_NOTARIZATION)) {
     throw new Error('desktop package: DSH_DESKTOP_MACOS_SKIP_NOTARIZATION must be 0 or 1')
@@ -263,7 +264,10 @@ export function createElectronBuilderConfig(
     },
     linux: {
       category: 'Development',
-      target: ['AppImage'],
+      executableName: 'zhiwei-xiaoc',
+      icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
+      target: ['deb'],
+      maintainer: 'DeepSeek',
     },
     nsis: {
       uninstallDisplayName: '${productName}',

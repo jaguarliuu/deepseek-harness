@@ -50,6 +50,11 @@ export interface DesktopElectronBuilderConfig {
       readonly signingHashAlgorithms: readonly string[]
     }
   }
+  readonly linux: {
+    readonly executableName: string
+    readonly target: readonly string[]
+    readonly maintainer: string
+  }
   readonly nsis: {
     readonly uninstallDisplayName: '${productName}'
     readonly shortcutName: '智维小 C'
