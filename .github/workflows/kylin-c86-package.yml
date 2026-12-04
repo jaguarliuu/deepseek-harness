@@ -3,7 +3,7 @@ name: Package Desktop · Kylin · C86 x64 (test)
 on:
   push:
     branches: [codex/kylin-c86-packaging]
-    paths: ['.github/workflows/kylin-c86-package.yml']
+    paths: ['.github/workflows/kylin-c86-package.yml', 'scripts/libreoffice-packages.mjs']
   workflow_dispatch:
 
 permissions:

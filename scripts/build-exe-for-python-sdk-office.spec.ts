@@ -146,3 +146,13 @@ it('takes npm integrity from the workspace lock without querying registry metada
   await writeFile(lockfile, JSON.stringify({ packages: { '@scope/fixture@1.2.3': { resolution: { integrity: 'sha256-invalid' } } } }))
   await expect(runtimeNpmArchive('@scope/fixture', '1.2.3', lockfile)).rejects.toThrow('missing SHA-512 integrity')
 })
+
+it('keeps the Linux glibc engine in the unpacked Office closure', async () => {
+  const { staging, packageAt } = await fixture()
+  const entry = await packageAt('@deepseek-ai/libreoffice-kit', {
+    optionalDependencies: { '@deepseek-ai/libreoffice-kit-linux-x64-glibc': '1', '@deepseek-ai/libreoffice-kit-wasm': '1' },
+  })
+  const engine = await packageAt('@deepseek-ai/libreoffice-kit-linux-x64-glibc')
+  await packageAt('@deepseek-ai/libreoffice-kit-wasm')
+  expect(await officePackageDirectories(staging, { platform: 'linux', arch: 'x64' })).toEqual([entry, engine])
+})

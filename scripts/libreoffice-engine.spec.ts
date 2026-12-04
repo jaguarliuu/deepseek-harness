@@ -22,3 +22,8 @@ it('selects a declared Linux native target without an OS-specific policy change'
 it('uses WASM when no native targets are declared', () => {
   expect(selectOfficeEngine({}, { platform: 'darwin', arch: 'x64' })).toBe('wasm')
 })
+
+it.each(['x64', 'arm64'])('retains the declared Linux glibc engine for %s ahead of WASM', (arch) => {
+  const optionalDependencies = { [`@deepseek-ai/libreoffice-kit-linux-${arch}-glibc`]: '1', '@deepseek-ai/libreoffice-kit-wasm': '1' }
+  expect(selectOfficeEngine({ optionalDependencies }, { platform: 'linux', arch })).toBe(`linux-${arch}-glibc`)
+})
