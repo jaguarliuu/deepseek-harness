@@ -16,6 +16,8 @@ concurrency:
 env:
   DSH_TELEMETRY_DISABLED: '1'
   DSH_GATE_CONCURRENCY: '2'
+  CC: gcc-10
+  CXX: g++-10
 
 jobs:
   package:
@@ -36,12 +38,19 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            ca-certificates curl git build-essential python3 binutils musl-tools \
+            ca-certificates curl git build-essential gcc-10 g++-10 python3 binutils musl-tools \
             pkg-config libx11-dev libxtst-dev libxi-dev libxkbcommon-dev \
             libevdev-dev libxfixes-dev libwayland-dev \
             libgtk-3-0 libnss3 libxss1 libasound2 libgbm1 libdrm2 \
             libnotify4 libsecret-1-0 libatspi2.0-0 libuuid1 bubblewrap \
             dpkg fakeroot rpm xz-utils zip unzip
+          "$CC" --version
+          "$CXX" --version
+          compiler_probe=$(mktemp -d)
+          trap 'rm -rf "$compiler_probe"' EXIT
+          printf '#include <span>\n#include <concepts>\nint main() { static_assert(std::integral<int>); return 0; }\n' \
+            | "$CXX" -std=gnu++20 -x c++ -o "$compiler_probe/cxx20" -
+          "$compiler_probe/cxx20"
           test "$(uname -m)" = x86_64
           test "$(getconf GNU_LIBC_VERSION)" = 'glibc 2.31'
       - uses: actions/checkout@v7.0.1
