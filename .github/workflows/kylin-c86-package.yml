@@ -1,6 +1,9 @@
 name: Package Desktop · Kylin · C86 x64 (test)
 
 on:
+  push:
+    branches: [codex/kylin-c86-packaging]
+    paths: ['.github/workflows/kylin-c86-package.yml']
   workflow_dispatch:
 
 permissions:
