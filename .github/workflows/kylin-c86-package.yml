@@ -40,7 +40,7 @@ jobs:
           apt-get install -y --no-install-recommends \
             ca-certificates curl git build-essential gcc-10 g++-10 python3 binutils musl-tools \
             pkg-config libx11-dev libxtst-dev libxi-dev libxkbcommon-dev \
-            libevdev-dev libxfixes-dev libwayland-dev \
+            libevdev-dev libxfixes-dev libwayland-dev libwayland-bin \
             libgtk-3-0 libnss3 libxss1 libasound2 libgbm1 libdrm2 \
             libnotify4 libsecret-1-0 libatspi2.0-0 libuuid1 bubblewrap \
             dpkg fakeroot rpm xz-utils zip unzip
@@ -69,6 +69,16 @@ jobs:
           { cat /etc/os-release; uname -a; getconf GNU_LIBC_VERSION; node --version; pnpm --version; } > kylin-evidence/environment.txt
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Generate selection protocol bindings for the build host
+        run: |
+          set -euo pipefail
+          wayland-scanner --version
+          selection_root=$(pnpm --dir apps/desktop exec node -p "require('node:path').dirname(require.resolve('selection-hook'))")
+          protocol_root="$selection_root/src/linux/protocols/wayland"
+          for protocol in ext-data-control-v1 wlr-data-control-unstable-v1; do
+            wayland-scanner client-header "$protocol_root/$protocol.xml" "$protocol_root/$protocol-client.h"
+            wayland-scanner private-code "$protocol_root/$protocol.xml" "$protocol_root/$protocol-protocol.c"
+          done
       - name: Check compatibility scanner
         run: python3 apps/desktop/scripts/test_verify_kylin_payload.py
       - name: Build unsigned Linux x64 deb
