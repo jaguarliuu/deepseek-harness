@@ -1,5 +1,6 @@
+import { FileMatcher } from 'app-builder-lib/out/fileMatcher.js'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, realpathSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, statSync, realpathSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -34,4 +35,16 @@ it.skipIf(process.platform === 'win32')('launches the bundled Linux CLI through 
     expect(output).toEqual(['1', '--expose-internals', join(root, 'resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js'), '--help'])
     expect(readFileSync(join(cli, 'bin', 'dsh'), 'utf8')).not.toContain('/MacOS/')
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+it('excludes foreign selection-hook prebuilds from the Linux x64 application', () => {
+  const config = createElectronBuilderConfig({ DSH_DESKTOP_UNSIGNED: '1', DSH_DESKTOP_APP_ID: 'com.example.linux-test' }, 'linux', 'x64')
+  const root = process.cwd()
+  const patterns = config.files.filter((entry): entry is string => typeof entry === 'string' && entry.startsWith('!node_modules/selection-hook/'))
+  const filter = new FileMatcher(root, root, value => value, ['**/*', ...patterns]).createFilter()
+  const stat = statSync(import.meta.filename)
+  expect(filter(join(root, 'node_modules/selection-hook/build/Release/selection-hook.node'), stat)).toBe(true)
+  for (const platform of ['linux-x64', 'linux-arm64', 'darwin-arm64', 'win32-x64']) {
+    expect(filter(join(root, 'node_modules/selection-hook/prebuilds', platform, 'selection-hook.node'), stat)).toBe(false)
+  }
 })

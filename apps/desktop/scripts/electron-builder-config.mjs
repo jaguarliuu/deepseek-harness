@@ -157,6 +157,8 @@ export function createElectronBuilderConfig(
       'package.json',
       '!node_modules/**/*.{js,cjs,mjs,ts,cts,mts,css}.map',
       '!node_modules/**/*.tsbuildinfo',
+      resolvedPlatform === 'linux' ? '!node_modules/selection-hook/prebuilds/**/*'
+        : `!node_modules/selection-hook/prebuilds/!(${resolvedPlatform}-${resolvedArch})/**/*`,
       { from: buildPaths.dsh, to: 'dsh', filter: ['**/*'] },
       // electron-builder excludes a source directory's root node_modules.
       { from: join(buildPaths.dsh, 'node_modules'), to: 'dsh/node_modules', filter: ['**/*'] },
