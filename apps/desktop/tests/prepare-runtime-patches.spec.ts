@@ -8,6 +8,7 @@ import { afterEach, expect, it } from 'vitest'
 import yaml from 'js-yaml'
 import { pnpmCommand } from '../../../scripts/release/process.ts'
 import { prepareRuntimePatches, verifyRuntimePatches } from '../scripts/prepare-runtime-patches.ts'
+import { resolveDesktopRuntimeDependencyOverrides } from '../scripts/runtime-patch-policy.ts'
 import type { DesktopRuntimePatch } from '../scripts/runtime-patch-policy.ts'
 
 const roots: string[] = []
@@ -149,3 +150,12 @@ it.each([false, true])('pnpm applies runtime-only bytes and rejects an inapplica
   }
   expect(existsSync(join(source, 'node_modules'))).toBe(false)
 }, 45_000)
+
+it.each(['linux', 'darwin', 'win32'])('stages the speech runtime constraint for %s', (platform) => {
+  const { project } = fixture()
+  const repository = resolve(import.meta.dirname, '../../..')
+  prepareRuntimePatches(project, repository, undefined, resolveDesktopRuntimeDependencyOverrides(platform))
+  const settings = yaml.load(readFileSync(join(project, 'pnpm-workspace.yaml'), 'utf8')) as { overrides: Record<string, string> }
+  expect(settings.overrides['sherpa-onnx-node']).toBe(platform === 'linux' ? '1.12.40' : undefined)
+  expect(settings.overrides['sherpa-onnx-linux-x64']).toBe(platform === 'linux' ? '1.12.40' : undefined)
+})

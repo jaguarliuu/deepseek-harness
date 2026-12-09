@@ -1,3 +1,4 @@
+import { resolveDesktopRuntimeDependencyOverrides } from './runtime-patch-policy.ts'
 /** Materialize the complete production runtime before publishing Desktop resources. */
 
 import { resolveMacOSSignatureCacheDirectory } from './macos-signature-cache-directory.mjs'
@@ -130,7 +131,8 @@ async function main(): Promise<void> {
       cpSync(join(PACKAGE_SET_ROOT, DESKTOP_PACKAGES_DIR), join(BUILD_ROOT, DESKTOP_PACKAGES_DIR), { recursive: true })
       createRuntimeProjectMetadata(BUILD_ROOT, release)
       prepareRuntimeCapabilities(BUILD_ROOT, CAPABILITY_RESOURCES)
-      return prepareRuntimePatches(BUILD_ROOT, resolve(APP_ROOT, '..', '..'))
+      return prepareRuntimePatches(BUILD_ROOT, resolve(APP_ROOT, '..', '..'), undefined,
+        resolveDesktopRuntimeDependencyOverrides(desktopTargetPlatform(resolveDesktopBuildTarget()).platform))
     })
     await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:lockfile', () => runPnpm(['install', '--lockfile-only']))
     verifyRuntimePatches(BUILD_ROOT, patches)

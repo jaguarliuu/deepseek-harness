@@ -47,3 +47,14 @@ export const DESKTOP_RUNTIME_DEPENDENCY_OVERRIDES: Readonly<Record<string, strin
   // The provider declares ^1.3.0; its patch is qualified against 1.3.0.
   '@earendil-works/pi-ai@^1.3.0': '1.3.0',
 }
+
+/**
+ * Select dependency versions for the Desktop build platform.
+ * @param platform - Target operating system.
+ * @returns Explicit installation overrides, including Linux's glibc-compatible speech runtime.
+ */
+export function resolveDesktopRuntimeDependencyOverrides(platform: string): Readonly<Record<string, string>> {
+  return { ...DESKTOP_RUNTIME_DEPENDENCY_OVERRIDES,
+    ...(platform === 'linux' ? { 'sherpa-onnx-node': '1.12.40', 'sherpa-onnx-linux-x64': '1.12.40' } : {}),
+  }
+}
