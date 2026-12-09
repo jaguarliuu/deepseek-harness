@@ -144,6 +144,7 @@ patchedDependencies:
   '@orderg-x/dsh-pages@0.2.2': patches/@orderg-x__dsh-pages@0.2.2.patch
   '@yao-pkg/pkg@6.21.0': patches/@yao-pkg__pkg@6.21.0.patch
   app-builder-lib@26.17.0: patches/app-builder-lib@26.17.0.patch
+  dsh-better-sidebar@0.28.2: patches/dsh-better-sidebar@0.28.2.patch
   dsh-genui@0.3.2: patches/dsh-genui@0.3.2.patch
   dsh-knowledge-base@0.1.5: patches/dsh-knowledge-base@0.1.5.patch
   dsh-plugin-everything@1.1.0: patches/dsh-plugin-everything@1.1.0.patch

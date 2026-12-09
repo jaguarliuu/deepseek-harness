@@ -1,0 +1,30 @@
+diff --git a/lib/index.js b/lib/index.js
+index c1ff2b30a9a2b98146178a7e275dcf5dc5607fcf..b8882b8a610ab377fd6c186d2337c6fd2d5ab7e9 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -13,8 +13,10 @@ import { fileURLToPath } from "node:url";
+ import { pipeline } from "node:stream/promises";
+ import { SettingsConflictError } from "@deepseek-ai/dsh-settings";
+ import { defineTool } from "@deepseek-ai/dsh-tools";
+-import { foldSurface, isSurfaceEligibleType } from "@deepseek-ai/dsh-session/surface";
+-import { BlockAssembler, ReasoningEffortId, createUserMessage } from "@deepseek-ai/dsh-llm";
++import { foldSurface } from "@deepseek-ai/dsh-session-store";
++import { isSurfaceEligibleType } from "@deepseek-ai/dsh-session";
++import { brandString as ReasoningEffortId } from "@deepseek-ai/dsh-brand";
++import { BlockAssembler, createUserMessage } from "@deepseek-ai/dsh-llm";
+ import { installModelSelection } from "@deepseek-ai/dsh-agent";
+ import { snapshotSubagentDescriptor } from "@deepseek-ai/dsh-subagent";
+ //#region src/prefs-shared.ts
+diff --git a/package.json b/package.json
+index cb7f9eb562d834d1d5824ecdc2b2b3da3ff882fe..e7ba65ea072f0f8a7de34cc5c94f5101e07fd858 100644
+--- a/package.json
++++ b/package.json
+@@ -74,6 +74,8 @@
+   ],
+   "license": "MIT",
+   "peerDependencies": {
++    "@deepseek-ai/dsh-session-store": "^0.2.3-alpha.4",
++    "@deepseek-ai/dsh-brand": "^0.2.3-alpha.4",
+     "@deepseek-ai/cordis": "^4.0.5",
+     "@deepseek-ai/dsh-agent": "^0.2.1-rc.1",
+     "@deepseek-ai/dsh-client-locale": "^0.2.1-rc.1",
