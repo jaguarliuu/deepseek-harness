@@ -10,7 +10,7 @@ description: "在本地或 Windows／macOS Actions 中生成 Desktop 安装包�
 
 独立的[麒麟 C86 Actions 流水线](../../../.github/workflows/kylin-c86-package.yml)须先进入仓库默认分支以启用手动触发，再从 **Actions → Package Desktop · Kylin · C86 x64 (test) → Run workflow** 选择分支后手动运行。该分支必须包含流水线和 Linux 打包改动。进入默认分支前，向 `codex/kylin-c86-packaging` 推送该流水线文件的变更也会启动测试构建。它用宿主生成器从随包 XML 重新生成 selection-hook Wayland 绑定，使用 GCC 10 并预先验证 C++20 编译，在 GitHub 托管 runner 上的 Ubuntu 20.04 x64 容器内构建；解包后发现其他架构的 ELF 或高于 glibc 2.31 的要求时，拒绝交付。成功后，未签名 `.deb` 和 `SHA256SUMS` 上传为 `kylin-v10-sp1-c86-x64-<run>-<attempt>`；独立的诊断产物保留日志、源码提交和 ABI 报告 14 天，失败时也保留已有日志。流水线不发布 Release，也不使用发布凭据。ELF 检查不认证 CPU 指令、图形、系统库、内核沙箱支持或麒麟桌面集成；这些仍需目标机验证。构建容器启用特权，以便在临时托管 runner 上执行进程隔离冒烟检查。
 
-Linux x64 打包生成供本地评估的未签名 `.deb`，不包含发布源或强制更新策略。准备阶段会执行 Electron、Node、Python 和原生模块冒烟检查，因此必须在 Linux x64 构建机上运行；不接受从 macOS 交叉构建。麒麟评估目标是桌面 V10 SP1 2403、x86_64、glibc 2.31；兼容性仍需在该系统上验证。
+Linux x64 打包使用 Debian 包名 `zhiwei-xiaoc` 和显示名称智维小 C，生成供本地评估的未签名 `.deb`，不包含发布源或强制更新策略。准备阶段会执行 Electron、Node、Python 和原生模块冒烟检查，因此必须在 Linux x64 构建机上运行；不接受从 macOS 交叉构建。麒麟评估目标是桌面 V10 SP1 2403、x86_64、glibc 2.31；兼容性仍需在该系统上验证。
 
 在已安装 Node >=24.9 和 pnpm 的 Linux x64 仓库检出目录中，从仓库根目录运行：
 

@@ -11,6 +11,8 @@ it('isolates a Linux deb test package from release settings and updates', () => 
   const env = { DSH_DESKTOP_APP_ID: 'com.example.linux-test', DSH_DESKTOP_UNSIGNED: '1' }
   const config = createElectronBuilderConfig(env, 'linux', 'x64')
   expect(config.linux).toMatchObject({ executableName: 'zhiwei-xiaoc', target: ['deb'] })
+  expect(config.deb).toMatchObject({ packageName: 'zhiwei-xiaoc' })
+  expect(config.productName).toBe('智维小 C')
   expect(config.publish).toBeNull()
   expect(config.extraMetadata).not.toHaveProperty('dshMandatoryUpdatePolicy')
   expect(config.directories.output).toContain('unsigned-artifacts')

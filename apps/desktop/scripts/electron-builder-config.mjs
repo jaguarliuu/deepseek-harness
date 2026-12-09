@@ -269,6 +269,7 @@ export function createElectronBuilderConfig(
       target: ['deb'],
       maintainer: 'DeepSeek',
     },
+    deb: { packageName: 'zhiwei-xiaoc' },
     nsis: {
       uninstallDisplayName: '${productName}',
       shortcutName: '智维小 C',

@@ -2,6 +2,7 @@ import type { AfterPackContext, BeforePackContext } from 'app-builder-lib'
 
 /** Electron-builder fields asserted by the Desktop release tests. */
 export interface DesktopElectronBuilderConfig {
+  readonly productName: string
   readonly appId: string
   readonly copyright: string
   readonly artifactName: string
@@ -54,6 +55,9 @@ export interface DesktopElectronBuilderConfig {
     readonly executableName: string
     readonly target: readonly string[]
     readonly maintainer: string
+  }
+  readonly deb: {
+    readonly packageName: string
   }
   readonly nsis: {
     readonly uninstallDisplayName: '${productName}'
