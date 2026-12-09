@@ -1,5 +1,6 @@
 /** MCP settings copy. */
 export const en = {
+  endpointPlaceholder: 'https://mcp.company.local/mcp',
   title: 'MCP services', brand: 'State Grid · Zhiwei Little C',
   intro: 'Connect your existing services. Skills can use their tools directly.',
   add: 'Add service', edit: 'Edit', remove: 'Remove', enable: 'Enable', disable: 'Disable',
@@ -25,6 +26,7 @@ export const en = {
 }
 /** Chinese MCP settings copy. */
 export const zh: Record<keyof typeof en, string> = {
+  endpointPlaceholder: 'https://mcp.company.local/mcp',
   title: 'MCP 服务', brand: '国家电网 · 智维小 C',
   intro: '统一连接已有服务，让 Skills 直接调用业务工具',
   add: '添加服务', edit: '编辑', remove: '移除', enable: '启用', disable: '停用',

@@ -1,5 +1,5 @@
 /** Revision-fenced MCP configuration editing. */
-import type { SettingsFormScope } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { SettingsFormScope } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { serversSchema, type McpServer, type McpSettings } from '../config.ts'
 

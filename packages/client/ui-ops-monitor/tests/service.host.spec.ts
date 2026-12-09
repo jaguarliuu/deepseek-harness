@@ -1,6 +1,9 @@
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 /** Durable enrollments, approval and cancellation with actual storage and only SSH responses mocked. */
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import ApprovalService from '@deepseek-ai/dsh-user-approval'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -22,8 +25,9 @@ async function fixture() {
   const dir = await mkdtemp(join(tmpdir(), 'ops-monitor-'))
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose(); await rm(dir, { recursive: true, force: true }) })
-  await ctx.plugin(SessionStore); await ctx.plugin(SessionProjections); await ctx.plugin(SystemPrompt)
-  await ctx.plugin(Tools); await ctx.plugin(ApprovalService, { policy: 'ask' })
+  await ctx.plugin(MemorySessionDataService); await ctx.plugin(SessionStore)
+  await ctx.plugin(SessionProjections); await ctx.plugin(SystemPrompt)
+  await ctx.plugin(Tools); await ctx.plugin(NativeToolRegistry); await ctx.plugin(ApprovalService, { policy: 'ask' })
   await ctx.plugin(Storage); await ctx.plugin(JsonStorage, { root: join(dir, 'storage') }); await ctx.plugin(Domains, { backend: 'json' })
   await ctx.plugin(LocalCredentialProvider, { path: join(dir, 'credentials.yaml'), watch: false })
   await ctx.plugin(RemoteOps, { connectTimeoutMs: 1000, commandTimeoutMs: 1000, outputCharacters: 4096, maxTerminals: 1 })
@@ -31,7 +35,7 @@ async function fixture() {
     username: 'monitor', auth: 'password', secret: 'secret-not-for-model', passphrase: '', fingerprint: `SHA256:${'A'.repeat(43)}` })
   const execute = vi.spyOn(ctx.remoteOps.connections, 'execute').mockResolvedValue({ output: 'disk_percent\t72\t%\t/\n', exitCode: 0, interrupted: false, truncated: false })
   const fiber = await ctx.plugin(OpsMonitor, config)
-  const session = ctx.sessions.create(); session.append('turn/start', { turn: 1 })
+  const session = await createLiveSession(ctx, { id: SessionId('intranet-approval-session') }); session.append('turn/start', { turn: 1 })
   const agent = { session } as Agent
   const input = { agent, signal: new AbortController().signal, name: 'monitoring_enable', callId: ToolCallId('monitor-enable'),
     rootCallId: ToolCallId('monitor-enable'), arguments: {} } as ToolRunContext

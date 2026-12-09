@@ -164,7 +164,7 @@ export function messageKey(code: string): keyof typeof en {
   return Object.hasOwn(en, code) ? (code as keyof typeof en) : 'localFailure'
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'settings.intranetAi': keyof typeof en
   }

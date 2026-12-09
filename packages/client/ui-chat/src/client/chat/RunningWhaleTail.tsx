@@ -1,5 +1,5 @@
 /** Decorative product mark for an active task. */
-import { FishLogo } from '@deepseek-ai/dsh-client-ui-primitives'
+import { FishLogo } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './ChatView.module.css'
 
 /**

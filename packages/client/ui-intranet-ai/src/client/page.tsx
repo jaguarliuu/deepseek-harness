@@ -1,7 +1,7 @@
 /** State Grid capability workspace; all network and credential work remains on the Host. */
-import { useEffect, useRef, useState } from 'react'
-import { Button, Input, type SettingsFormScopeSnapshot } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { Button, Input, type SettingsFormScopeSnapshot } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { AccountStatus, AiArtifact, AiInput, AiResult, AiCatalogSettings, AiTask, Capability } from '../types.ts'
 import { messageKey } from './locales.ts'
 import css from './page.module.css'
@@ -85,7 +85,7 @@ export function AiPage(props: Props) {
       if (timer) clearTimeout(timer)
     }
   }, [props.account, props.list])
-  const perform = async (action: () => Promise<AiResult>): Promise<void> => {
+  const perform = useCallback(async (action: () => Promise<AiResult>): Promise<void> => {
     setBusy(true)
     setNotice('')
     try {
@@ -96,8 +96,8 @@ export function AiPage(props: Props) {
     } finally {
       setBusy(false)
     }
-  }
-  const saveCapabilitySettings = async (): Promise<AiResult> => {
+  }, [])
+  const saveCapabilitySettings = useCallback(async (): Promise<AiResult> => {
     try {
       const imageModels = models
         .split('\n')
@@ -114,8 +114,8 @@ export function AiPage(props: Props) {
     } catch (_saveFailure) {
       return { ok: false, code: 'localFailure' }
     }
-  }
-  const submit = async (): Promise<AiResult> => {
+  }, [models, voices, props.save, config.revision])
+  const submit = useCallback(async (): Promise<AiResult> => {
     let fileBase64: string | undefined
     if (kind === 'ocr') {
       if (!file || file.size > 20971520) return { ok: false, code: 'invalidInput' }
@@ -143,7 +143,50 @@ export function AiPage(props: Props) {
       ...(file ? { filename: file.name } : {}),
       ...(fileBase64 ? { fileBase64 } : {}),
     })
-  }
+  }, [kind, file, props.submit, text, model, voice, size, count, speed, instructions])
+  const saveSettings = useCallback(() => { void perform(saveCapabilitySettings) }, [perform, saveCapabilitySettings])
+  const submitTask = useCallback(() => { void perform(submit) }, [perform, submit])
+  const logout = useCallback(() => {
+    void perform(async () => {
+      const result = await props.run('logout')
+      setAuth({ connected: false, account: '' }); setMedia({}); setTasks([])
+      return result
+    })
+  }, [perform, props.run])
+  const login = useCallback(() => {
+    void perform(async () => {
+      try { return await props.run('login', account, password) }
+      finally { setPassword('') }
+    })
+  }, [perform, props.run, account, password])
+  const changeInput = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = event.currentTarget
+    switch (name) {
+      case 'account': setAccount(value); break
+      case 'password': setPassword(value); break
+      case 'size': setSize(value); break
+      case 'count': setCount(Number(value)); break
+      case 'speed': setSpeed(Number(value)); break
+      case 'instructions': setInstructions(value); break
+    }
+  }, [])
+  const chooseImage = useCallback(() => { setKind('image') }, [])
+  const chooseTts = useCallback(() => { setKind('tts') }, [])
+  const chooseOcr = useCallback(() => { setKind('ocr') }, [])
+  const choose = { image: chooseImage, tts: chooseTts, ocr: chooseOcr }
+  const taskActions = useMemo(() => Object.fromEntries(tasks.map(task => [task.id, {
+    resume: () => { void perform(() => props.run('resume', task.id)) },
+    cancel: () => { void perform(() => props.run('cancel', task.id)) },
+    preview: Object.fromEntries(task.files.map(name => [name, () => {
+      void perform(async () => {
+        const key = accountKey.current
+        const result = await props.artifact(task.id, name)
+        if (key !== accountKey.current) return { ok: false, code: 'accountChanged' }
+        setMedia(value => ({ ...value, [`${task.id}/${name}`]: result }))
+        return { ok: true, code: '' }
+      })
+    }])),
+  }])), [tasks, perform, props.run, props.artifact])
   return (
     <section className={css.page}>
       <header className={css.heading}>
@@ -181,9 +224,7 @@ export function AiPage(props: Props) {
               <Button
                 disabled={busy || !config.writable}
                 variant="primary"
-                onClick={() => {
-                  void perform(saveCapabilitySettings)
-                }}
+                onClick={saveSettings}
               >
                 {t('save')}
               </Button>
@@ -199,15 +240,7 @@ export function AiPage(props: Props) {
               </p>
               <Button
                 disabled={busy}
-                onClick={() => {
-                  void perform(async () => {
-                    const r = await props.run('logout')
-                    setAuth({ connected: false, account: '' })
-                    setMedia({})
-                    setTasks([])
-                    return r
-                  })
-                }}
+                onClick={logout}
               >
                 {t('logout')}
               </Button>
@@ -218,12 +251,10 @@ export function AiPage(props: Props) {
                 {t('account')}
                 <Input
                   aria-label={t('account')}
-                  value={account}
+                  name="account" value={account}
                   autoComplete="username"
                   disabled={busy}
-                  onChange={(e) => {
-                    setAccount(e.target.value)
-                  }}
+                  onChange={changeInput}
                 />
               </label>
               <label>
@@ -232,25 +263,15 @@ export function AiPage(props: Props) {
                   aria-label={t('password')}
                   type="password"
                   autoComplete="off"
-                  value={password}
+                  name="password" value={password}
                   disabled={busy}
-                  onChange={(e) => {
-                    setPassword(e.target.value)
-                  }}
+                  onChange={changeInput}
                 />
               </label>
               <Button
                 variant="primary"
                 disabled={busy || !account.trim() || !password}
-                onClick={() => {
-                  void perform(async () => {
-                    try {
-                      return await props.run('login', account, password)
-                    } finally {
-                      setPassword('')
-                    }
-                  })
-                }}
+                onClick={login}
               >
                 {t('login')}
               </Button>
@@ -271,9 +292,7 @@ export function AiPage(props: Props) {
               key={value}
               variant={kind === value ? 'primary' : 'outline'}
               disabled={busy}
-              onClick={() => {
-                setKind(value)
-              }}
+              onClick={choose[value]}
             >
               {t(value)}
             </Button>
@@ -326,10 +345,8 @@ export function AiPage(props: Props) {
                 <label>
                   {t('size')}
                   <Input
-                    value={size}
-                    onChange={(e) => {
-                      setSize(e.target.value)
-                    }}
+                    name="size" value={size}
+                    onChange={changeInput}
                   />
                 </label>
                 <label>
@@ -338,10 +355,8 @@ export function AiPage(props: Props) {
                     type="number"
                     min={1}
                     max={3}
-                    value={count}
-                    onChange={(e) => {
-                      setCount(Number(e.target.value))
-                    }}
+                    name="count" value={count}
+                    onChange={changeInput}
                   />
                 </label>
               </>
@@ -370,19 +385,15 @@ export function AiPage(props: Props) {
                     min={0.25}
                     max={4}
                     step={0.1}
-                    value={speed}
-                    onChange={(e) => {
-                      setSpeed(Number(e.target.value))
-                    }}
+                    name="speed" value={speed}
+                    onChange={changeInput}
                   />
                 </label>
                 <label>
                   {t('instructions')}
                   <Input
-                    value={instructions}
-                    onChange={(e) => {
-                      setInstructions(e.target.value)
-                    }}
+                    name="instructions" value={instructions}
+                    onChange={changeInput}
                   />
                 </label>
               </>
@@ -392,9 +403,7 @@ export function AiPage(props: Props) {
             <Button
               variant="primary"
               disabled={busy || !auth.connected}
-              onClick={() => {
-                void perform(submit)
-              }}
+              onClick={submitTask}
             >
               {t(busy ? 'busy' : 'submit')}
             </Button>
@@ -426,9 +435,7 @@ export function AiPage(props: Props) {
             {task.remoteId > 0 && !['failed', 'canceled'].includes(task.status) && (
               <Button
                 disabled={busy}
-                onClick={() => {
-                  void perform(() => props.run('resume', task.id))
-                }}
+                onClick={taskActions[task.id]?.resume}
               >
                 {t('resume')}
               </Button>
@@ -436,9 +443,7 @@ export function AiPage(props: Props) {
             {['queued', 'running'].includes(task.status) && (
               <Button
                 disabled={busy}
-                onClick={() => {
-                  void perform(() => props.run('cancel', task.id))
-                }}
+                onClick={taskActions[task.id]?.cancel}
               >
                 {t('cancel')}
               </Button>
@@ -460,15 +465,7 @@ export function AiPage(props: Props) {
                 ) : (
                   <Button
                     disabled={busy}
-                    onClick={() => {
-                      void perform(async () => {
-                        const key = accountKey.current
-                        const result = await props.artifact(task.id, name)
-                        if (key !== accountKey.current) return { ok: false, code: 'accountChanged' }
-                        setMedia(value => ({ ...value, [`${task.id}/${name}`]: result }))
-                        return { ok: true, code: '' }
-                      })
-                    }}
+                    onClick={taskActions[task.id]?.preview[name]}
                   >
                     {t('preview')} · {name}
                   </Button>

@@ -1,7 +1,7 @@
 /** Local skill files enter the workspace through the authenticated skill importer. */
-import { useRef, useState } from 'react'
-import { Button, Modal, IconPlusOutlineRegular, IconFolderCloseRegular, FileTypeIcon } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { useCallback, useRef, useState } from 'react'
+import { Button, Modal, IconPlusOutlineRegular, IconFolderCloseRegular, FileTypeIcon } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SkillImportRequest, SkillImportValue } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import css from './SkillsSection.module.css'
@@ -46,11 +46,13 @@ export function SkillImport({ sessionId, onImportSkill, onImported, t }: SkillIm
       if (folder.current) folder.current.value = ''
     }
   }
+  const openImport = useCallback(() => { setResult(null); setOpen(true) }, [])
+  const closeImport = useCallback(() => { if (!pending) setOpen(false) }, [pending])
   return <div className={css.importBox}>
     <Button variant="primary" icon={<IconPlusOutlineRegular size={16} />} disabled={sessionId === undefined}
-      onClick={() => { setResult(null); setOpen(true) }}>{t('import.action')}</Button>
+      onClick={openImport}>{t('import.action')}</Button>
     {open && <Modal open title={t('import.action')} description={t('import.intro')} closeLabel={t('center.close')}
-      onClose={() => { if (!pending) setOpen(false) }}>
+      onClose={closeImport}>
       <div className={css.importChoices}>
         <button className={css.importChoice} disabled={pending} onClick={() => { single.current?.click() }}>
           <span className={css.importIcon}><FileTypeIcon path="SKILL.md" size={24} /></span>

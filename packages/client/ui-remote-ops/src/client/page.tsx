@@ -1,5 +1,5 @@
 /** Compact State Grid operations workspace with a local-only connection form. */
-import { useEffect, useState, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useState, useMemo, useRef, type ChangeEvent } from 'react'
 import {
   Button,
   Input,
@@ -8,8 +8,8 @@ import {
   IconCodeOutlineRegular,
   IconPlusOutlineRegular,
   IconLoadingOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { OpsResult, ServerId, ServerInput, ServerView, TerminalId, TerminalView } from '../types.ts'
 import { createTerminalStore } from './store.ts'
@@ -47,13 +47,12 @@ export function OpsIcon({ size }: PropsRuntime<'sidebar.panellist'>) {
 export function OpsToast(props: PropsRuntime<'shell.overlay'> & PropsLocale<'remoteOps'> & PropsStore<Store>) {
   const notice = props.useStore(s => s.notice),
     sequence = props.useStore(s => s.sequence)
+  const clearNotice = useCallback(() => { props.actions.clearNotice() }, [props.actions])
   return notice ? (
     <Toast
       key={sequence}
       text={notice}
-      onDone={() => {
-        props.actions.clearNotice()
-      }}
+      onDone={clearNotice}
     />
   ) : null
 }
@@ -121,11 +120,11 @@ export function OpsPage(props: Props) {
   const [deleting, setDeleting] = useState(false)
   const server = servers.find(v => v.id === selected) ?? servers[0]
   const active = tabs.find(v => v.id === activeId) ?? tabs[0]
-  const message = (code: string) => t(code in en ? (code as keyof typeof en) : 'localFailure')
-  const refresh = async () => {
+  const message = useCallback((code: string) => t(code in en ? (code as keyof typeof en) : 'localFailure'), [t])
+  const refresh = useCallback(async () => {
     setServers(await props.list())
     setError('')
-  }
+  }, [props.list])
   useEffect(() => {
     let live = true
     props
@@ -146,7 +145,7 @@ export function OpsPage(props: Props) {
       live = false
     }
   }, [props.list, t])
-  const run = async (work: () => Promise<void>) => {
+  const run = useCallback(async (work: () => Promise<void>) => {
     if (busy) return
     setBusy(true)
     setError('')
@@ -157,16 +156,16 @@ export function OpsPage(props: Props) {
     } finally {
       setBusy(false)
     }
-  }
-  const result = (value: OpsResult) => {
+  }, [busy, t])
+  const result = useCallback((value: OpsResult) => {
     if (!value.ok) {
       setError(message(value.code))
       return false
     }
     props.actions.notify(message(value.code))
     return true
-  }
-  const ask = (analyze: boolean) => {
+  }, [message, props.actions])
+  const ask = useCallback((analyze: boolean) => {
     const target = analyze ? active?.server : server
     if (!target) return
     const output = active ? selection[active.id] : ''
@@ -177,15 +176,15 @@ export function OpsPage(props: Props) {
     props.ask(
       `${t(analyze ? 'analyzePrompt' : 'inspectPrompt')} ${target.name} (${target.id}, ${target.host}:${target.port})${analyze ? `\n<terminal-output>\n${output}\n</terminal-output>\n${t('endOutput')}` : ''}`,
     )
-  }
-  const closeForm = () => {
+  }, [active, server, selection, props.actions, props.ask, t])
+  const closeForm = useCallback(() => {
     keyRequest.current++
     setReadingKey(false)
     setKeyFilename('')
     setKeyFileFailed(false)
     setForm(null)
-  }
-  const openForm = (value?: ServerView) => {
+  }, [])
+  const openForm = useCallback((value?: ServerView) => {
     keyRequest.current++
     setReadingKey(false)
     setKeyFilename('')
@@ -193,8 +192,8 @@ export function OpsPage(props: Props) {
     setForm(value ? { ...value, secret: '', passphrase: '' } : emptyForm())
     setTrusted(false)
     setError('')
-  }
-  const patch = (field: keyof ServerInput, value: string | number) => {
+  }, [])
+  const patch = useCallback((field: keyof ServerInput, value: string | number) => {
     if (!form) return
     if (field === 'auth') {
       keyRequest.current++
@@ -209,8 +208,8 @@ export function OpsPage(props: Props) {
       setForm({ ...form, [field]: value, fingerprint: '' })
       setTrusted(false)
     }
-  }
-  const selectKeyFile = async (file: File) => {
+  }, [form])
+  const selectKeyFile = useCallback(async (file: File) => {
     const request = ++keyRequest.current
     setError('')
     setKeyFilename('')
@@ -240,7 +239,90 @@ export function OpsPage(props: Props) {
     } finally {
       if (request === keyRequest.current) setReadingKey(false)
     }
-  }
+  }, [t])
+  const addServer = useCallback(() => {
+    openForm()
+  }, [openForm])
+  const retryRead = useCallback(() => {
+    void run(refresh)
+  }, [run, refresh])
+  const searchChanged = useCallback((e: ChangeEvent<HTMLInputElement>) => {
+    setQuery(e.target.value)
+  }, [])
+  const editServer = useCallback(() => {
+    openForm(server)
+  }, [openForm, server])
+  const testServer = useCallback(() => {
+    if (!server) return
+    void run(async () => {
+      result(await props.test(server.id))
+    })
+  }, [run, result, props.test, server])
+  const connectServer = useCallback(() => {
+    if (!server) return
+    void run(async () => {
+      const id = await props.connect(server.id)
+      props.actions.add({ id, server })
+      activate(id)
+    })
+  }, [run, props.connect, props.actions, server])
+  const beginRemoval = useCallback(() => {
+    setDeleting(true)
+  }, [])
+  const disconnect = useCallback(() => {
+    if (active)
+      void run(async () => {
+        await props.disconnect(active.id)
+        props.actions.remove(active.id)
+      })
+  }, [active, run, props.disconnect, props.actions])
+  const inspect = useCallback(() => {
+    ask(false)
+  }, [ask])
+  const analyze = useCallback(() => {
+    ask(true)
+  }, [ask])
+  const dismissForm = useCallback(() => {
+    if (!busy) closeForm()
+  }, [busy, closeForm])
+  const chooseKey = useCallback(() => {
+    keyInput.current?.click()
+  }, [])
+  const probeHost = useCallback(() => {
+    if (!form) return
+    void run(async () => {
+      const r = await props.probe(form.host, form.port)
+      if (result(r)) {
+        setForm({ ...form, fingerprint: r.fingerprint ?? '' })
+        setTrusted(false)
+      }
+    })
+  }, [form, run, props.probe, result])
+  const cancelRemoval = useCallback(() => {
+    setDeleting(false)
+  }, [])
+  const changeFormField = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = event.currentTarget
+    if (name === 'port') patch('port', Number(value))
+    else if (name === 'name' || name === 'group' || name === 'host' || name === 'username' || name === 'secret' || name === 'passphrase') {
+      patch(name, value)
+    }
+  }, [patch])
+  const terminalRows = useMemo(() => tabs.map(tab => ({
+    tab,
+    selection: (value: string) => { setSelection(prev => ({ ...prev, [tab.id]: value })) },
+    status: (value: string) => { setStatus(prev => ({ ...prev, [tab.id]: value })) },
+  })), [tabs])
+  const saveForm = useCallback(() => {
+    if (form) void run(async () => {
+      if (result(await props.save(form))) { closeForm(); await refresh() }
+    })
+  }, [form, run, result, props.save, closeForm, refresh])
+  const removeServer = useCallback(() => {
+    if (server) void run(async () => {
+      if (result(await props.remove(server.id))) { setDeleting(false); await refresh() }
+    })
+  }, [server, run, result, props.remove, refresh])
   if (loading)
     return (
       <section className={css.loading} role="status" aria-label={t('busy')}>
@@ -259,9 +341,7 @@ export function OpsPage(props: Props) {
         <Button
           variant="primary"
           icon={<IconPlusOutlineRegular size={16} />}
-          onClick={() => {
-            openForm()
-          }}
+          onClick={addServer}
         >
           {t('add')}
         </Button>
@@ -271,9 +351,7 @@ export function OpsPage(props: Props) {
           {error}
           <Button
             size="sm"
-            onClick={() => {
-              void run(refresh)
-            }}
+            onClick={retryRead}
           >
             {t('retry')}
           </Button>
@@ -289,9 +367,7 @@ export function OpsPage(props: Props) {
             aria-label={t('search')}
             placeholder={t('search')}
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-            }}
+            onChange={searchChanged}
           />
           <div className={css.serverList}>
             {filtered.map(s => (
@@ -330,20 +406,14 @@ export function OpsPage(props: Props) {
                   <Button
                     size="sm"
                     disabled={busy}
-                    onClick={() => {
-                      openForm(server)
-                    }}
+                    onClick={editServer}
                   >
                     {t('edit')}
                   </Button>
                   <Button
                     size="sm"
                     disabled={busy}
-                    onClick={() => {
-                      void run(async () => {
-                        result(await props.test(server.id))
-                      })
-                    }}
+                    onClick={testServer}
                   >
                     {t('test')}
                   </Button>
@@ -351,22 +421,14 @@ export function OpsPage(props: Props) {
                     size="sm"
                     variant="primary"
                     disabled={busy}
-                    onClick={() => {
-                      void run(async () => {
-                        const id = await props.connect(server.id)
-                        props.actions.add({ id, server })
-                        activate(id)
-                      })
-                    }}
+                    onClick={connectServer}
                   >
                     {busy ? t('busy') : t('connect')}
                   </Button>
                   <Button
                     size="sm"
                     disabled={busy || tabs.some(v => v.server.id === server.id)}
-                    onClick={() => {
-                      setDeleting(true)
-                    }}
+                    onClick={beginRemoval}
                   >
                     {t('remove')}
                   </Button>
@@ -374,7 +436,7 @@ export function OpsPage(props: Props) {
               )}
             </div>
           </div>
-          {tabs.length > 0 ? (
+          {tabs.length > 0 && (
             <>
               <div className={css.tabs} role="tablist">
                 {tabs.map(tab => (
@@ -393,19 +455,15 @@ export function OpsPage(props: Props) {
                 ))}
               </div>
               <div className={css.terminalArea}>
-                {tabs.map(tab => (
+                {terminalRows.map(({ tab, selection: onSelection, status: onStatus }) => (
                   <SshTerminal
                     key={tab.id}
                     id={tab.id}
                     face={face}
                     visible={active?.id === tab.id}
                     label={`${t('terminalTitle')} ${tab.server.name}`}
-                    onSelection={(value) => {
-                      setSelection(prev => ({ ...prev, [tab.id]: value }))
-                    }}
-                    onStatus={(value) => {
-                      setStatus(prev => ({ ...prev, [tab.id]: value }))
-                    }}
+                    onSelection={onSelection}
+                    onStatus={onStatus}
                   />
                 ))}
               </div>
@@ -414,19 +472,14 @@ export function OpsPage(props: Props) {
                 <Button
                   size="sm"
                   disabled={busy}
-                  onClick={() => {
-                    if (active)
-                      void run(async () => {
-                        await props.disconnect(active.id)
-                        props.actions.remove(active.id)
-                      })
-                  }}
+                  onClick={disconnect}
                 >
                   {t('disconnect')}
                 </Button>
               </div>
             </>
-          ) : (
+          )}
+          {tabs.length === 0 && (
             <div className={css.empty}>
               <div className={css.consoleGlyph}>
                 <IconCodeOutlineRegular size={40} />
@@ -436,9 +489,7 @@ export function OpsPage(props: Props) {
               {!servers.length && (
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    openForm()
-                  }}
+                  onClick={addServer}
                 >
                   {t('add')}
                 </Button>
@@ -453,9 +504,7 @@ export function OpsPage(props: Props) {
           <Button
             variant="primary"
             disabled={!server}
-            onClick={() => {
-              ask(false)
-            }}
+            onClick={inspect}
           >
             {t('inspect')}
           </Button>
@@ -465,9 +514,7 @@ export function OpsPage(props: Props) {
           <Button
             variant="outline"
             disabled={!active || !selection[active.id]}
-            onClick={() => {
-              ask(true)
-            }}
+            onClick={analyze}
           >
             {t('analyze')}
           </Button>
@@ -477,17 +524,13 @@ export function OpsPage(props: Props) {
         open={!!form}
         title={t(form?.id ? 'edit' : 'add')}
         closeLabel={t('cancel')}
-        onClose={() => {
-          if (!busy) closeForm()
-        }}
+        onClose={dismissForm}
         className={css.formModal ?? ''}
         footer={
           <>
             <Button
               disabled={busy}
-              onClick={() => {
-                closeForm()
-              }}
+              onClick={closeForm}
             >
               {t('cancel')}
             </Button>
@@ -501,15 +544,7 @@ export function OpsPage(props: Props) {
                 !form?.fingerprint ||
                 (form.auth === 'key' && !form.id && !keyFilename)
               }
-              onClick={() => {
-                if (form)
-                  void run(async () => {
-                    if (result(await props.save(form))) {
-                      closeForm()
-                      await refresh()
-                    }
-                  })
-              }}
+              onClick={saveForm}
             >
               {t('save')}
             </Button>
@@ -525,9 +560,7 @@ export function OpsPage(props: Props) {
                   <Input
                     value={form[field]}
                     type={field === 'port' ? 'number' : 'text'}
-                    onChange={(e) => {
-                      patch(field, field === 'port' ? Number(e.target.value) : e.target.value)
-                    }}
+                    name={field} onChange={changeFormField}
                   />
                 </label>
               ))}
@@ -553,9 +586,7 @@ export function OpsPage(props: Props) {
                   autoComplete="new-password"
                   value={form.secret}
                   placeholder={form.id ? t('retainSecret') : ''}
-                  onChange={(e) => {
-                    patch('secret', e.target.value)
-                  }}
+                  name="secret" onChange={changeFormField}
                 />
               </label>
             )}
@@ -580,9 +611,7 @@ export function OpsPage(props: Props) {
                   <Button
                     variant="outline"
                     disabled={busy || readingKey}
-                    onClick={() => {
-                      keyInput.current?.click()
-                    }}
+                    onClick={chooseKey}
                   >
                     {t('chooseKeyFile')}
                   </Button>
@@ -598,9 +627,7 @@ export function OpsPage(props: Props) {
                   type="password"
                   autoComplete="new-password"
                   value={form.passphrase}
-                  onChange={(e) => {
-                    patch('passphrase', e.target.value)
-                  }}
+                  name="passphrase" onChange={changeFormField}
                 />
               </label>
             )}
@@ -608,15 +635,7 @@ export function OpsPage(props: Props) {
               <Button
                 variant="outline"
                 disabled={busy || !form.host}
-                onClick={() => {
-                  void run(async () => {
-                    const r = await props.probe(form.host, form.port)
-                    if (result(r)) {
-                      setForm({ ...form, fingerprint: r.fingerprint ?? '' })
-                      setTrusted(false)
-                    }
-                  })
-                }}
+                onClick={probeHost}
               >
                 {t('probe')}
               </Button>
@@ -647,30 +666,18 @@ export function OpsPage(props: Props) {
         open={deleting}
         title={t('removeConfirm')}
         closeLabel={t('cancel')}
-        onClose={() => {
-          setDeleting(false)
-        }}
+        onClose={cancelRemoval}
         footer={
           <>
             <Button
-              onClick={() => {
-                setDeleting(false)
-              }}
+              onClick={cancelRemoval}
             >
               {t('cancel')}
             </Button>
             <Button
               disabled={busy}
               variant="primary"
-              onClick={() => {
-                if (server)
-                  void run(async () => {
-                    if (result(await props.remove(server.id))) {
-                      setDeleting(false)
-                      await refresh()
-                    }
-                  })
-              }}
+              onClick={removeServer}
             >
               {t('remove')}
             </Button>

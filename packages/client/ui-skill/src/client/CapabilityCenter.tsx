@@ -1,8 +1,8 @@
 import { SkillImport, type SkillImportInjected } from './SkillImport.tsx'
 /** Unified application plugin and session skill discovery, hosted by the plugin manager. */
-import { useId, useState } from 'react'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button, Input, Modal, SegmentedTabs, IconPluginPinwheelOutlineRegular, IconChecklistOutlineRegular, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useCallback, useId, useState, type ChangeEvent } from 'react'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button, Input, Modal, SegmentedTabs, IconPluginPinwheelOutlineRegular, IconChecklistOutlineRegular, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { isOfficeSkill, isPinnedCatalogTarget, OFFICE_SKILL_TITLES } from './capability-catalog.ts'
 import css from './CapabilityCenter.module.css'
 
@@ -31,6 +31,13 @@ function CapabilityDetails({ entry, t, onClose, openPackage, install }: {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [confirming, setConfirming] = useState(false)
   const target = entry.target
+  const copy = useCallback(() => { void writeClipboard(`/${entry.name} `).then((ok) => { setCopyState(ok ? 'copied' : 'failed') }) }, [entry.name])
+  const confirmInstall = useCallback(() => {
+    if (target === undefined) return
+    install({ ...target, title: entry.title }); onClose()
+  }, [target, entry.title, install, onClose])
+  const manage = useCallback(() => { openPackage(entry.name); onClose() }, [openPackage, entry.name, onClose])
+  const beginInstall = useCallback(() => { setConfirming(true) }, [])
   return <Modal open onClose={onClose} title={entry.title} closeLabel={t('center.close')}>
     <div className={css.details}>
       <p>{entry.description}</p>
@@ -39,17 +46,18 @@ function CapabilityDetails({ entry, t, onClose, openPackage, install }: {
         <dt>{t('center.scope')}</dt><dd>{t(`center.${entry.source}`)}</dd>
         {entry.version && <><dt>{t('center.version')}</dt><dd>{entry.version}</dd></>}
       </dl>
-      {entry.kind === 'skill' ? <>
+      {entry.kind === 'skill' && <>
         <label className={css.command}>{t('center.command')}<input readOnly value={`/${entry.name}`} onFocus={(event) => { event.target.select() }} /></label>
         <p>{t('center.useHint')}</p>
         {copyState !== 'idle' && <p role="status">{t(copyState === 'copied' ? 'center.copied' : 'center.copyFailed')}</p>}
-        <Button variant="primary" onClick={() => { void writeClipboard(`/${entry.name} `).then((ok) => { setCopyState(ok ? 'copied' : 'failed') }) }}>{t('center.copy')}</Button>
-      </> : <>
+        <Button variant="primary" onClick={copy}>{t('center.copy')}</Button>
+      </>}
+      {entry.kind !== 'skill' && <>
         {confirming && target ? <div className={css.confirm}><p>{t('center.installHint')}</p><code>{target.spec}</code>
-          <Button variant="primary" onClick={() => { install({ ...target, title: entry.title }); onClose() }}>{t('center.confirm')}</Button>
+          <Button variant="primary" onClick={confirmInstall}>{t('center.confirm')}</Button>
         </div> : <div className={css.actions}>
-          <Button variant="primary" onClick={() => { openPackage(entry.name); onClose() }}>{t('center.manage')}</Button>
-          {target && <Button onClick={() => { setConfirming(true) }}>{t('center.install')}</Button>}
+          <Button variant="primary" onClick={manage}>{t('center.manage')}</Button>
+          {target && <Button onClick={beginInstall}>{t('center.install')}</Button>}
         </div>}
       </>}
     </div>
@@ -66,6 +74,9 @@ export function CapabilityCenter({ catalog = [], catalogStatus, useSessions, use
   const [kind, setKind] = useState('all')
   const [officeOnly, setOfficeOnly] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(null)
+  const refresh = useCallback(() => { setRefreshKey(value => value + 1) }, [])
+  const closeDetail = useCallback(() => { setDetailId(null) }, [])
+  const searchChanged = useCallback((event: ChangeEvent<HTMLInputElement>) => { setQuery(event.target.value) }, [])
   const sessionId = sessions.ids.find(id => id === selection) ?? sessions.ids[0]
   const skills = useResource<'skillcatalog'>(sessionId ? `dsh-resource://skillcatalog/${sessionId}?refresh=${refreshKey}` : '')
   const skillEntries: Entry[] = (skills.value?.skills ?? []).map((skill) => {
@@ -92,7 +103,7 @@ export function CapabilityCenter({ catalog = [], catalogStatus, useSessions, use
       <span className={css.source}>{t('center.source')}</span>
     </div>
     <div className={css.toolbar}>
-      <Input aria-label={t('center.search')} placeholder={t('center.search')} value={query} onChange={(event) => { setQuery(event.target.value) }} />
+      <Input aria-label={t('center.search')} placeholder={t('center.search')} value={query} onChange={searchChanged} />
       <label className={css.context}>{t('center.context')}
         <select value={sessionId ?? ''} onChange={(event) => { setSelection(event.target.value) }}>
           {sessions.ids.map(id => <option key={id} value={id}>
@@ -100,7 +111,7 @@ export function CapabilityCenter({ catalog = [], catalogStatus, useSessions, use
           </option>)}
         </select>
       </label>
-      <SkillImport sessionId={sessionId} onImportSkill={onImportSkill} onImported={() => { setRefreshKey(value => value + 1) }} t={t} />
+      <SkillImport sessionId={sessionId} onImportSkill={onImportSkill} onImported={refresh} t={t} />
     </div>
     <div className={css.filters}>
       <SegmentedTabs label={t('center.browse')} value={kind} onChange={setKind} items={[
@@ -111,7 +122,7 @@ export function CapabilityCenter({ catalog = [], catalogStatus, useSessions, use
       <button className={css.facet} aria-pressed={officeOnly} onClick={() => { setOfficeOnly(value => !value) }}>{t('center.office')}</button>
       <span className={css.count}>{t('center.summary', { plugins: String(pluginEntries.length), skills: String(skillEntries.length) })}</span>
       <Button size="sm" disabled={!sessionId || skills.status === 'loading'}
-        onClick={() => { setRefreshKey(value => value + 1) }}>{t('center.refresh')}</Button>
+        onClick={refresh}>{t('center.refresh')}</Button>
     </div>
     {(catalogStatus === 'error' || catalogStatus === 'unavailable') && <p role="alert">{t('center.pluginError')}</p>}
     {(skills.status === 'failed' || skills.value?.unavailable) && <p role="alert">{t('center.skillError')}</p>}
@@ -129,7 +140,7 @@ export function CapabilityCenter({ catalog = [], catalogStatus, useSessions, use
           <span>{t(`center.${entry.status}`)}</span><span>{t('center.details')} ↗</span></div>
       </button>
     </li>)}</ul></div>
-    {detail && <CapabilityDetails key={detail.id} entry={detail} t={t} onClose={() => { setDetailId(null) }}
+    {detail && <CapabilityDetails key={detail.id} entry={detail} t={t} onClose={closeDetail}
       openPackage={openPackage} install={install} />}
   </section>
 }

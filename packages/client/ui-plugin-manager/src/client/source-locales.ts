@@ -1,5 +1,6 @@
 /** Copy for the intranet source settings page. */
 export const sourceEn = {
+  npmPlaceholder: 'https://npm.company.invalid/', pythonPlaceholder: 'https://pypi.company.invalid/simple/',
   title: 'Intranet sources', intro: 'State Grid · Zhiwei Little C',
   description: 'Configure package sources for this application. Each card saves independently.',
   npm: 'npm plugin source', python: 'Python package source',
@@ -15,6 +16,7 @@ export const sourceEn = {
 
 /** Simplified Chinese copy with the same keys as English. */
 export const sourceZh: Record<keyof typeof sourceEn, string> = {
+  npmPlaceholder: 'https://npm.company.invalid/', pythonPlaceholder: 'https://pypi.company.invalid/simple/',
   title: '内网源', intro: '国家电网 · 智维小 C',
   description: '统一配置应用使用的软件包来源，两项配置分别保存',
   npm: 'npm 插件源', python: 'Python 依赖源',

@@ -66,6 +66,6 @@ export const zh: Record<keyof typeof en, string> = {
   seconds: '秒', samples: '个采样点', trend: '最近 CPU 与内存使用率',
   prompt: '请使用 monitoring_catalog 和 monitoring_query 分析已采集的监控指标。说明采集时间、失败及过期数据，缺失值不能当作零。服务器：',
 }
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap { opsMonitor: keyof typeof en }
 }

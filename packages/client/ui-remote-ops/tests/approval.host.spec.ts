@@ -1,6 +1,9 @@
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 /** Existing approval audit must settle before an SSH connection can be opened. */
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import ApprovalService, { type ApprovalOutcome } from '@deepseek-ai/dsh-user-approval'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -20,10 +23,10 @@ async function fixture(outcome: ApprovalOutcome) {
     await ctx.fiber.dispose()
     await rm(dir, { recursive: true, force: true })
   })
-  await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService); await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjections)
   await ctx.plugin(SystemPrompt)
-  await ctx.plugin(Tools)
+  await ctx.plugin(Tools); await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(ApprovalService, { policy: 'ask' })
   await ctx.plugin(LocalCredentialProvider, { path: join(dir, 'credentials.yaml'), watch: false })
   await ctx.plugin(RemoteOps, {
@@ -47,7 +50,7 @@ async function fixture(outcome: ApprovalOutcome) {
     .spyOn(ctx.remoteOps.connections, 'execute')
     .mockResolvedValue({ output: 'inspection complete', exitCode: 0, interrupted: false, truncated: false })
   ctx.on('approval/request', () => Promise.resolve(outcome))
-  const session = ctx.sessions.create()
+  const session = await createLiveSession(ctx, { id: SessionId('intranet-approval-session') })
   session.append('turn/start', { turn: 1 })
   const agent = { session } as Agent
   const tool = ctx.tools.get('ssh_execute')!

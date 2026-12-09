@@ -3,7 +3,7 @@ import {
   IconListPenOutlineRegular, IconSearchOutlineRegular, IconGaugeOutlineRegular,
   IconShieldOutlineRegular, IconMicrophoneOutlineRegular, IconChecklistOutlineRegular,
   IconChevronRightOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ConversationContentProps } from '../contract/slots.ts'
 import css from './HomeScenarios.module.css'
 

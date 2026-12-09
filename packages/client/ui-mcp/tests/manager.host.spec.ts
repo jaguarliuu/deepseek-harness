@@ -1,3 +1,5 @@
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 /** Real MCP handshakes, tool activation and unload without model credentials. */
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'node:http'
@@ -12,8 +14,10 @@ import { startHttpMcpFixture } from './http-fixture.ts'
 async function fixture() {
   const http = await startHttpMcpFixture()
   const ctx = new Context()
+  await ctx.plugin(SessionProjections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
   onTestFinished(async () => { await ctx.fiber.dispose(); await http.close() })
   const server: McpServer = { name: 'internal', enabled: true, transport: 'streamable-http', url: http.url,
     headers: { Authorization: 'Bearer local-test' }, command: '', args: [], env: {}, cwd: '', timeoutMs: 1000 }
@@ -25,17 +29,17 @@ it('probes tools without invoking or registering them and forwards authenticatio
   expect(await ctx.xiaocMcpManager.test(server)).toEqual({ ok: true, tools: ['ping'] })
   expect(http.calls).toEqual([])
   expect(http.authorization).toContain('Bearer local-test')
-  expect(ctx.tools.definitions().some(tool => tool.name.startsWith('mcp__internal__'))).toBe(false)
+  expect(ctx.tools.getAll().some(tool => tool.name.startsWith('mcp__internal__'))).toBe(false)
 })
 it('registers enabled service tools and removes them on unload', async () => {
   const { ctx, server } = await fixture()
   const fiber = ctx.plugin(McpManager, { servers: [server] })
   await fiber
-  await expect.poll(() => ctx.tools.definitions().some(tool => tool.name === 'mcp__internal__ping')).toBe(true)
+  await expect.poll(() => ctx.tools.getAll().some(tool => tool.name === 'mcp__internal__ping')).toBe(true)
   await fiber.dispose()
-  expect(ctx.tools.definitions().some(tool => tool.name === 'mcp__internal__ping')).toBe(false)
+  expect(ctx.tools.getAll().some(tool => tool.name === 'mcp__internal__ping')).toBe(false)
   await ctx.plugin(McpManager, { servers: [{ ...server, enabled: false }] })
-  expect(ctx.tools.definitions().some(tool => tool.name === 'mcp__internal__ping')).toBe(false)
+  expect(ctx.tools.getAll().some(tool => tool.name === 'mcp__internal__ping')).toBe(false)
 })
 it('contains unreachable endpoints and rejects malformed configuration', async () => {
   const { ctx, server } = await fixture()

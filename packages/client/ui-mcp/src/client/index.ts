@@ -10,7 +10,7 @@ import { McpSettingsModel } from './model.ts'
 import { en, zh, type McpLocaleKey } from './locales.ts'
 import type { McpSettings } from '../config.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap { 'settings.mcp': McpLocaleKey }
 }
 /** Services required by the MCP settings section. */

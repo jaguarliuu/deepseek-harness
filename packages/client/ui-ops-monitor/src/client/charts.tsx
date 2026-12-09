@@ -1,7 +1,7 @@
 /** Fleet charts share a time axis; failed samples never become numeric observations. */
 import type { ServerId } from '@deepseek-ai/dsh-client-ui-remote-ops/types'
 import type { CSSProperties } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Monitor, PanelDefinition, Template } from '../types.ts'
 import css from './page.module.css'
 

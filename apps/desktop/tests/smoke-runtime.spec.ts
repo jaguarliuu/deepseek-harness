@@ -1,6 +1,6 @@
 /** Packaged runtime HTTP authentication and Office skill probe results. */
 
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
@@ -17,6 +17,9 @@ const boundary = vi.hoisted(() => ({
   stop: vi.fn(async () => {}),
   run: vi.fn<(_executable: string, _args: string[], _options: { cwd?: string }) => Promise<{ stdout: string; stderr: string }>>(),
 }))
+// Workshop transactions have their own integration scenario; this fixture checks HTTP admission.
+vi.mock('../src/workshop.ts', () => ({ DesktopWorkshop: class { async prepare() {} } }))
+vi.mock('../scripts/smoke-workshop.ts', () => ({ smokeWorkshop: vi.fn(async () => {}) }))
 vi.mock('../src/host-process.ts', () => ({
   DesktopHostProcess: class {
     start = boundary.start
@@ -71,6 +74,12 @@ it('uses the private readiness Cookie for every packaged runtime HTTP probe', as
     handler(request, response) {
       const path = request.url
       if (path === '/') response.end('<html>packaged fixture</html>')
+      else if (path === '/desktop-smoke-sources') {
+        const npm = request.method === 'POST' ? 'https://npm.example.invalid/' : 'https://25.75.3.1/repository/npm/'
+        const pip = request.method === 'POST' ? 'https://pip.example.invalid/simple/' : 'https://25.75.3.1/repository/pypi/simple'
+        response.end(JSON.stringify({ registry: npm, fallbackRegistries: [], pip: [pip, '25.75.3.1'], npmSetting: npm, pipSetting: pip }))
+      }
+      else if (path === '/assets-hub/rpc') response.writeHead(404).end('UNKNOWN_METHOD')
       else if (path === '/desktop-smoke') response.end('plugin route ready')
       else if (path === '/desktop-smoke-install') response.end('{}')
       else if (path === '/desktop-smoke-installed') response.end('installed plugin ready')
@@ -87,6 +96,7 @@ it('uses the private readiness Cookie for every packaged runtime HTTP probe', as
   // Only package-manager and Office subprocess work is substituted; HTTP admission is real.
   boundary.run.mockImplementation(async (_executable, args, options) => {
     if (options.cwd === undefined) {
+      if (args.includes('-c')) return { stdout: '', stderr: '' }
       const home = args.at(-1)!
       for (const extension of ['docx', 'xlsx', 'pptx']) writeFileSync(join(home, `input.${extension}`), 'fixture')
     } else {
@@ -95,7 +105,7 @@ it('uses the private readiness Cookie for every packaged runtime HTTP probe', as
       const installed = join(home, 'profiles', 'desktop', 'node_modules', 'desktop-installed-smoke-plugin')
       if (args.includes('add')) cpSync(join(home, 'desktop-installed-smoke-plugin'), installed, { recursive: true })
       else {
-        if (!args.includes('remove') || !isAbsolute(home) || dirname(home) !== resolve(tmpdir())
+        if (!args.includes('remove') || !isAbsolute(home) || dirname(home) !== realpathSync(tmpdir())
           || !basename(home).startsWith('dsh-desktop-smoke-')) throw new Error('unexpected package-manager fixture operation')
         expect(readFileSync(join(installed, 'index.js'), 'utf8')).toContain('installed plugin ready')
         rmSync(installed, { recursive: true })
@@ -106,7 +116,7 @@ it('uses the private readiness Cookie for every packaged runtime HTTP probe', as
   vi.spyOn(console, 'log').mockImplementation(() => {})
   await smokeDesktopRuntime(join(root, 'payload'), process.execPath, runtime, {}, resources)
   expect(requests.map(request => request.path)).toEqual([
-    '/', '/desktop-smoke', '/desktop-smoke-install', '/desktop-smoke-installed', '/desktop-smoke-skills',
+    '/', '/assets-hub/rpc', '/desktop-smoke', '/desktop-smoke-sources', '/desktop-smoke-sources', '/desktop-smoke-sources', '/desktop-smoke-install', '/desktop-smoke-installed', '/desktop-smoke-skills',
     '/desktop-smoke-office/docx', '/desktop-smoke-office/xlsx', '/desktop-smoke-office/pptx',
     '/desktop-smoke-office-operations/docx', '/desktop-smoke-office-operations/xlsx', '/desktop-smoke-office-operations/pptx',
   ])

@@ -83,7 +83,7 @@ it.each(['desktop', 'web'])('assembles the product identity for %s through the s
   await ctx.loader.root.update(rows.map(row => ({ ...row, name: `cordis:${row.id}` })))
   await ctx.loader.await()
   ctx.effect(() => ctx.systemPrompt.variable('model', () => 'private-model'))
-  for (const preset of ['standard', 'cordis', 'ptc', 'minimal']) {
+  for (const preset of ['standard', '@deepseek-ai/cordis', 'ptc', 'minimal']) {
     const declarations = loadOverlayPatches(preset, fileURLToPath(new URL(`../presets/${preset}.patch.yml`, import.meta.url)))
       .flatMap(patch => patch.insert ?? [])
     const { plugins } = declarations[0]!.config as { plugins: EntryOptions[] }

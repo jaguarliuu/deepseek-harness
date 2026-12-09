@@ -1,5 +1,5 @@
 /** Staged registry settings backed by the owning Host configuration entries. */
-import { SettingsFormModel, type SettingsFormScope, type SettingsFieldSpec } from '@deepseek-ai/dsh-client-ui-primitives'
+import { SettingsFormModel, type SettingsFormScope, type SettingsFieldSpec } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** Host fields used by the source editor; other fields remain untouched. */
 export interface SourceSettings {

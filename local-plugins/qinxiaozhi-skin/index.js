@@ -255,7 +255,7 @@ var Time;
 })(Time || (Time = {}));
 
 // vendor/schemastery/src/index.ts
-var kSchema = /* @__PURE__ */ Symbol.for("schemastery");
+var kSchema = /* @__PURE__ */ Symbol.for("@deepseek-ai/schemastery");
 var kValidationError = /* @__PURE__ */ Symbol.for("ValidationError");
 globalThis.__schemastery_index__ ??= 0;
 globalThis.__schemastery_refs__ = void 0;
@@ -319,7 +319,7 @@ Object.defineProperty(Schema.prototype, "~standard", {
   get() {
     return {
       version: 1,
-      vendor: "schemastery",
+      vendor: "@deepseek-ai/schemastery",
       validate: (value) => {
         try {
           return { value: Schema.resolve(value, this, {})[0] };

@@ -1,4 +1,5 @@
 import type { SidebarBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
+import { en } from './locales.ts'
 import css from './Brand.module.css'
 
 /**
@@ -15,5 +16,5 @@ export function OfficialBrandMark({ size }: SidebarBrandMarkOwnerProps) {
  * @returns product wordmark.
  */
 export function OfficialBrandName() {
-  return <span className={css.name}>{process.env.DSH_CLIENT_TITLE ?? '智维小 C'}</span>
+  return <span className={css.name}>{process.env.DSH_CLIENT_TITLE ?? en.name}</span>
 }

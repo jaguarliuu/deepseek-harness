@@ -155,7 +155,7 @@ export const zh: typeof en = {
   endOutput: '终端输出结束。',
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     remoteOps: keyof typeof en
   }

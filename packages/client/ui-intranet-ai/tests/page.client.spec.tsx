@@ -2,7 +2,7 @@
 /** The built-in platform needs account authorization, not endpoint configuration or a health probe. */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { SettingsFormScopeSnapshot } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { SettingsFormScopeSnapshot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { AiPage, type AiFace } from '../src/client/page.tsx'
 import { en } from '../src/client/locales.ts'
 import type { AiCatalogSettings } from '../src/types.ts'

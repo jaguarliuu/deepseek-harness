@@ -12,7 +12,7 @@ import type { Dashboard } from '../types.ts'
 import { MonitorPage, MonitorIcon, type MonitorFace } from './page.tsx'
 import { en, zh } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface ResourceProtocolMap { opsmonitor: Dashboard }
 }
 /** Services used by the browser half. */

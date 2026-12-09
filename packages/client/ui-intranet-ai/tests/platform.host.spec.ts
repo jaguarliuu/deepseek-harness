@@ -1,3 +1,5 @@
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 /** Keyless full Host composition against a loopback-only platform fixture. */
 import { createServer } from 'node:http'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -152,8 +154,10 @@ async function fixture() {
     })
     await rm(dir, { recursive: true, force: true })
   })
+  await ctx.plugin(SessionProjections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(LocalJobRegistry)
   await ctx.plugin(LocalFs)
   await ctx.plugin(LocalCredentialProvider, { path: join(dir, 'credentials.yml'), watch: false })
@@ -259,7 +263,7 @@ it('preserves server-confirmed cancellation and recovers interrupted submission 
   previous[0]!.remoteId = 0
   await ctx.loader.root.update([])
   await ctx.loader.await()
-  expect(ctx.tools.definitions().some(t => t.name.startsWith('intranet_'))).toBe(false)
+  expect(ctx.tools.getAll().some(t => t.name.startsWith('intranet_'))).toBe(false)
   await writeFile(join(dir, 'tasks', 'tasks.json'), JSON.stringify({ version: 1, tasks: previous }))
   await ctx.loader.root.update([{ id: 'ai', name: 'cordis:intranet', config }])
   await ctx.loader.await()

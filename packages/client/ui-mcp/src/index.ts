@@ -5,7 +5,7 @@ import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import * as mcp from '@deepseek-ai/dsh-mcp-client'
+import { apply as applyMcp, inject as injectMcp, Config as McpConfig } from '@deepseek-ai/dsh-mcp-client'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
@@ -56,7 +56,7 @@ export default class XiaocMcpManager extends TypertRemoteService {
       }
       for (const server of servers) {
         if (shuttingDown() || children.has(server.name)) continue
-        const fiber = ctx.plugin(mcp, server.transport === 'stdio'
+        const fiber = ctx.plugin({ apply: applyMcp, inject: injectMcp, Config: McpConfig }, server.transport === 'stdio'
           ? { serverName: server.name, transport: server.transport, command: server.command, args: server.args,
             env: server.env, cwd: server.cwd, toolCallTimeoutMs: server.timeoutMs, failOnStartupError: false }
           : { serverName: server.name, transport: server.transport, url: server.url,

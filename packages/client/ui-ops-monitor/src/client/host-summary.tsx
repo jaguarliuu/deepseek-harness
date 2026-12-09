@@ -1,5 +1,5 @@
 /** Current host readings are separate from historical charts and omit stale, paused or missing observations. */
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Monitor } from '../types.ts'
 import css from './page.module.css'
 

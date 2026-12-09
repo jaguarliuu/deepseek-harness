@@ -1,6 +1,6 @@
 /** Copy for the API Session-log upload preference. */
 export const en = {
-  title: 'Upload Session Log when using the official model API',
+  title: 'Upload session log when using the official model API',
   description: 'When enabled, session logs are sent to the provider with official model requests.',
   saved: 'Preference saved',
   failed: 'Could not save preference',

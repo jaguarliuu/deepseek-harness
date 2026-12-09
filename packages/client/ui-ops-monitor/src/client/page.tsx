@@ -1,8 +1,8 @@
 /** Responsive monitoring overview; failed attempts remain gaps rather than zero measurements. */
 import type { ServerId } from '@deepseek-ai/dsh-client-ui-remote-ops/types'
-import { useState, useRef, useEffect } from 'react'
-import { Button, IconCodeOutlineRegular, IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { useCallback, useMemo, useState, useRef, useEffect } from 'react'
+import { Button, IconCodeOutlineRegular, IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-resources/client'
 import type { Monitor, TemplateId } from '../types.ts'
@@ -46,7 +46,7 @@ export function MonitorPage(props: Props) {
   const [navigationError, setNavigationError] = useState<'missingSsh' | 'missingPlugins' | null>(null)
   const failureCode = resource.failure?.code
   const unavailable = failureCode === 'gateway/service-unavailable' || resource.status === 'none'
-  const manage = () => { if (!props.manage()) setNavigationError('missingSsh') }
+  const manage = useCallback(() => { if (!props.manage()) setNavigationError('missingSsh') }, [props.manage])
   const root = useRef<HTMLDivElement>(null)
   const [fullscreen, setFullscreen] = useState(false)
   useEffect(() => {
@@ -54,13 +54,13 @@ export function MonitorPage(props: Props) {
     document.addEventListener('fullscreenchange', changed)
     return () => { document.removeEventListener('fullscreenchange', changed) }
   }, [])
-  const selectHost = (id: string) => { setFilter(id); root.current?.scrollTo({ top: 0 }) }
+  const selectHost = useCallback((id: string) => { setFilter(id); root.current?.scrollTo({ top: 0 }) }, [])
   const chosenServer = view?.servers.find(server => server.id === serverId)
-  const run = async (action: () => Promise<void>) => {
+  const run = useCallback(async (action: () => Promise<void>) => {
     setBusy(true); setError(false)
     try { await action() } catch (_operationFailure: unknown) { setError(true) }
     finally { setBusy(false) }
-  }
+  }, [])
   const stateOf = (monitor: Monitor) => {
     if (!monitor.enabled) return 'paused'
     const latest = monitor.samples.at(-1)
@@ -75,34 +75,54 @@ export function MonitorPage(props: Props) {
   const host = view?.servers.find(server => server.id === selectedMonitor?.serverId)
   const lastAttempt = selectedMonitor?.samples.at(-1)
   const healthy = monitors.filter(monitor => stateOf(monitor) === 'live').length
-  const chooseServer = (id: ServerId | '') => {
+  const chooseServer = useCallback((id: ServerId | '') => {
     setServerId(id)
     setSelected(view?.monitors.find(monitor => monitor.serverId === id)?.templates ?? ['linux-health', 'linux-filesystems'])
-  }
+  }, [view])
   const availableViews = view?.templates.filter(template => visibleMonitors.some(monitor => monitor.templates.includes(template.id))) ?? []
   const resolvedView = chartView === 'all' || chartView === 'overview' || availableViews.some(template => template.id === chartView) ? chartView : 'all'
-  const open = (id: ServerId | '' = '') => { chooseServer(id); setManaging(true); setEditing(true); setError(false) }
+  const open = useCallback((id: ServerId | '' = '') => {
+    chooseServer(id); setManaging(true); setEditing(true); setError(false)
+  }, [chooseServer])
+  const back = useCallback(() => { selectHost('') }, [selectHost])
+  const askSelected = useCallback(() => { if (selectedMonitor) props.ask(t('prompt') + selectedMonitor.serverId) }, [props.ask, t, selectedMonitor])
+  const toggleManaging = useCallback(() => { setManaging(value => !value) }, [])
+  const toggleFullscreen = useCallback(() => void run(async () => {
+    if (document.fullscreenElement) { await document.exitFullscreen(); setFullscreen(false) }
+    else { await root.current?.requestFullscreen(); setFullscreen(true) }
+  }), [run])
+  const retryRead = useCallback(() => { setRetry(value => value + 1) }, [])
+  const plugins = useCallback(() => { if (!props.plugins()) setNavigationError('missingPlugins') }, [props.plugins])
+  const add = useCallback(() => { open() }, [open])
+  const save = useCallback(() => void run(async () => {
+    if (chosenServer) {
+      await props.enable(chosenServer.id, selected, chosenServer.target)
+      setEditing(false); setManaging(false)
+    }
+  }), [run, chosenServer, props.enable, selected])
+  const cancel = useCallback(() => { setEditing(false) }, [])
+  const monitorActions = useMemo(() => Object.fromEntries(monitors.map(monitor => [monitor.serverId, {
+    ask: () => { props.ask(t('prompt') + monitor.serverId) },
+    toggle: () => { if (monitor.enabled) void run(() => props.disable(monitor.serverId)); else open(monitor.serverId) },
+  }])), [monitors, props.ask, t, run, props.disable, open])
   return <div className={css.page} ref={root} data-ops-monitor>
     <header className={css.header}>
       <div><p className={css.eyebrow}>{t(selectedMonitor ? 'hostDetail' : 'subtitle')}</p><h1>{selectedMonitor?.name ?? t('title')}</h1>
         {selectedMonitor && <p className={css.hostAddress}>{host?.target === selectedMonitor.target ? host.host : t('targetChanged')}{host?.group ? ` · ${host.group}` : ''}</p>}</div>
       <div className={css.actions}>
-        {selectedMonitor && <><Button onClick={() => { selectHost('') }}>{t('backOverview')}</Button><Button onClick={() => { props.ask(t('prompt') + selectedMonitor.serverId) }}>{t('ask')}</Button></>}
+        {selectedMonitor && <><Button onClick={back}>{t('backOverview')}</Button><Button onClick={askSelected}>{t('ask')}</Button></>}
         <Button onClick={manage}>{t('manage')}</Button>
-        <Button onClick={() => { setManaging(value => !value) }} aria-expanded={managing}>{t('configuration')}</Button>
-        <Button onClick={() => void run(async () => {
-          if (document.fullscreenElement) { await document.exitFullscreen(); setFullscreen(false) }
-          else { await root.current?.requestFullscreen(); setFullscreen(true) }
-        })}>{t(fullscreen ? 'leaveFullscreen' : 'fullscreen')}</Button>
+        <Button onClick={toggleManaging} aria-expanded={managing}>{t('configuration')}</Button>
+        <Button onClick={toggleFullscreen}>{t(fullscreen ? 'leaveFullscreen' : 'fullscreen')}</Button>
       </div>
     </header>
     {(resource.status === 'failed' || resource.status === 'none' || view?.failure) && <div role="alert" className={css.notice}>
-      {t(view?.failure ?? (unavailable ? 'backendMissing' : 'failed'))} {failureCode && <code>{failureCode}</code>} <Button onClick={() => { setRetry(value => value + 1) }}>{t('retry')}</Button>
+      {t(view?.failure ?? (unavailable ? 'backendMissing' : 'failed'))} {failureCode && <code>{failureCode}</code>} <Button onClick={retryRead}>{t('retry')}</Button>
     </div>}
     {navigationError && <p role="alert" className={css.notice}>{t(navigationError)}</p>}
     {(managing || resource.status === 'failed' || resource.status === 'none' || navigationError) && <div className={css.actions}>
-      <Button onClick={() => { if (!props.plugins()) setNavigationError('missingPlugins') }}>{t('plugins')}</Button>
-      <Button onClick={() => { open() }} disabled={resource.status !== 'live' || !view?.servers.length || busy}>{t('add')}</Button>
+      <Button onClick={plugins}>{t('plugins')}</Button>
+      <Button onClick={add} disabled={resource.status !== 'live' || !view?.servers.length || busy}>{t('add')}</Button>
     </div>}
     {error && <p role="alert" className={css.notice}>{t('actionFailed')}</p>}
     {!view && resource.status === 'loading' && <div className={css.empty}><IconLoadingOutlineRegular size={24} /></div>}
@@ -127,8 +147,8 @@ export function MonitorPage(props: Props) {
           <details><summary>{template.id}</summary><pre>{template.script}</pre></details>
         </div>)}</fieldset>
         <p>{t('hint')}</p><div className={css.actions}>
-          <Button disabled={busy || !chosenServer || !selected.length} onClick={() => void run(async () => { if (chosenServer) { await props.enable(chosenServer.id, selected, chosenServer.target); setEditing(false); setManaging(false) } })}>{t('save')}</Button>
-          <Button disabled={busy} onClick={() => { setEditing(false) }}>{t('cancel')}</Button>
+          <Button disabled={busy || !chosenServer || !selected.length} onClick={save}>{t('save')}</Button>
+          <Button disabled={busy} onClick={cancel}>{t('cancel')}</Button>
         </div>
       </section>}
       {!monitors.length && <section className={css.empty}><h2>{t('empty')}</h2><p>{t('emptyHint')}</p></section>}
@@ -153,7 +173,7 @@ export function MonitorPage(props: Props) {
               <span className={css.status} data-state={stateOf(monitor)}>{t(stateOf(monitor))}</span></div>
             <p className={css.meta}>{t('sampled')} · {latest ? new Date(latest.at).toLocaleString() : t('waiting')} · {monitor.samples.length} {t('samples')}</p>
             <details><summary>{t('history')}</summary><div className={css.history}>{monitor.samples.slice(-10).reverse().map(sample => <p key={sample.at}>{new Date(sample.at).toLocaleTimeString()} · {sample.status === 'ok' || sample.status === 'partial' ? sample.metrics.map(m => `${t(m.name as keyof typeof en)} ${m.label === '-' ? '' : m.label} ${m.value}${m.unit}`).join(' · ') : t(sample.status)}</p>)}</div></details>
-            <div className={css.actions}><Button onClick={() => { props.ask(t('prompt') + monitor.serverId) }}>{t('ask')}</Button><Button disabled={busy} onClick={() => { if (monitor.enabled) void run(() => props.disable(monitor.serverId)); else open(monitor.serverId) }}>{t(monitor.enabled ? 'pause' : 'resume')}</Button></div>
+            <div className={css.actions}><Button onClick={monitorActions[monitor.serverId]?.ask}>{t('ask')}</Button><Button disabled={busy} onClick={monitorActions[monitor.serverId]?.toggle}>{t(monitor.enabled ? 'pause' : 'resume')}</Button></div>
           </article>
         })}
       </section>}
