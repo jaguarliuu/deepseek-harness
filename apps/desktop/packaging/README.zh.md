@@ -14,7 +14,7 @@ Linux 安装包保留在构建机重新编译的 selection-hook 插件，排除�
 
 Linux Desktop 将 `sherpa-onnx-node` 固定为 1.12.40，以兼容 glibc 2.31；其他平台保留提供方声明的版本。
 
-Linux x64 打包使用 Debian 包名 `zhiwei-xiaoc` 和显示名称智维小 C，生成供本地评估的未签名 `.deb`，不包含发布源或强制更新策略。准备阶段会执行 Electron、Node、Python 和原生模块冒烟检查，因此必须在 Linux x64 构建机上运行；不接受从 macOS 交叉构建。麒麟评估目标是桌面 V10 SP1 2403、x86_64、glibc 2.31；兼容性仍需在该系统上验证。
+Linux x64 打包使用 Debian 包名 `zhiwei-xiaoc` 和安装目录 `/opt/zhiwei-xiaoc`；桌面菜单项仍使用显示名称智维小 C，运行时包标识保持不变。英文安装路径避开了麒麟上已观察到的中文目录 ASAR 查找失败。打包生成供本地评估的未签名 `.deb`，不包含发布源或强制更新策略。准备阶段会执行 Electron、Node、Python 和原生模块冒烟检查，因此必须在 Linux x64 构建机上运行；不接受从 macOS 交叉构建。麒麟评估目标是桌面 V10 SP1 2403、x86_64、glibc 2.31；兼容性仍需在该系统上验证。
 
 在已安装 Node >=24.9 和 pnpm 的 Linux x64 仓库检出目录中，从仓库根目录运行：
 

@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.1/linux-install-directory/guide.md
+/:
+  en: 6e16645286071f1f
+  zh: 4bfca9b6f0075462
+/linux-desktop-installation-directory:
+  en: dc75d9068fea0d41
+  zh: e18ddb65161b7ab6
+/linux-desktop-installation-directory/change:
+  en: f298957706200644
+  zh: 217aafc29d356afd
+/linux-desktop-installation-directory/migration:
+  en: f3c257baac794e85
+  zh: db54be4e951047c5

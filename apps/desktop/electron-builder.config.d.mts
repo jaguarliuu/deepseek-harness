@@ -52,6 +52,7 @@ export interface DesktopElectronBuilderConfig {
     }
   }
   readonly linux: {
+    readonly desktop: { readonly entry: { readonly Name: string } }
     readonly executableName: string
     readonly target: readonly string[]
     readonly maintainer: string

@@ -14,7 +14,7 @@ Linux packages retain the locally rebuilt selection-hook addon and omit its upst
 
 Linux Desktop pins `sherpa-onnx-node` to 1.12.40 for the glibc 2.31 baseline; other platforms retain the provider version.
 
-Linux x64 packaging uses the Debian package name `zhiwei-xiaoc` and the display name 智维小 C. It produces an unsigned `.deb` for local evaluation, without a release feed or mandatory update policy. It requires a Linux x64 build host because preparation executes Electron, Node, Python and native-module smoke checks; cross-building from macOS is rejected. The target system for Kylin evaluation is Desktop V10 SP1 2403, x86_64, glibc 2.31; compatibility requires validation on that system.
+Linux x64 packaging uses the Debian package name `zhiwei-xiaoc` and the installation directory `/opt/zhiwei-xiaoc`; its desktop entry retains the display name 智维小 C and its runtime package identity remains unchanged. ASCII installation paths avoid ASAR lookup failures observed on Kylin with the Chinese directory name. It produces an unsigned `.deb` for local evaluation, without a release feed or mandatory update policy. It requires a Linux x64 build host because preparation executes Electron, Node, Python and native-module smoke checks; cross-building from macOS is rejected. The target system for Kylin evaluation is Desktop V10 SP1 2403, x86_64, glibc 2.31; compatibility requires validation on that system.
 
 On a Linux x64 checkout with Node >=24.9 and pnpm installed, run from the repository root:
 

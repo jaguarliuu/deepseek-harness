@@ -1,3 +1,5 @@
+import { Packager } from 'app-builder-lib'
+import { AppInfo } from 'app-builder-lib/out/appInfo.js'
 import { FileMatcher } from 'app-builder-lib/out/fileMatcher.js'
 import { execFileSync } from 'node:child_process'
 import { chmodSync, statSync, realpathSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -13,7 +15,15 @@ it('isolates a Linux deb test package from release settings and updates', () => 
   const config = createElectronBuilderConfig(env, 'linux', 'x64')
   expect(config.linux).toMatchObject({ executableName: 'zhiwei-xiaoc', target: ['deb'] })
   expect(config.deb).toMatchObject({ packageName: 'zhiwei-xiaoc' })
-  expect(config.productName).toBe('智维小 C')
+  expect(config.productName).toBe('zhiwei-xiaoc')
+  expect(config.extraMetadata).not.toHaveProperty('productName')
+  expect(config.linux.desktop.entry.Name).toBe('智维小 C')
+  const packager = new Packager({ projectDir: process.cwd() })
+  Object.defineProperties(packager, {
+    config: { value: config },
+    metadata: { value: { name: '@deepseek-ai/dsh-desktop', version: '0.2.2-rc.1', ...config.extraMetadata } },
+  })
+  expect(new AppInfo(packager, undefined).sanitizedProductName).toBe('zhiwei-xiaoc')
   expect(config.publish).toBeNull()
   expect(config.extraMetadata).not.toHaveProperty('dshMandatoryUpdatePolicy')
   expect(config.directories.output).toContain('unsigned-artifacts')
